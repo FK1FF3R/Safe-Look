@@ -1,0 +1,96 @@
+// --- Pinos do Motor (Ponte H) ---
+// Conexão dos pinos de direção da Ponte H (L298H)
+const int IN1 = 9;  
+const int IN2 = 8;  
+// Conexão do pino de habilitação (Enable) para controle de velocidade (PWM)
+const int EN_A = 10; 
+
+// --- Pino do Buzzer ---
+const int BUZZER = 11; 
+
+// --- Configurações de Velocidade e Buzzer ---
+// Velocidade do motor (180 é 70.5% da capacidade máxima de 255)
+const int VELOCIDADE_MOTOR = 180; 
+// Duração do apito do buzzer em milissegundos
+const int DURACAO_APITO = 500; 
+
+// Variável para armazenar o comando serial recebido
+char comandoRecebido = ' ';
+
+void setup() {
+  // Inicializa a comunicação serial na mesma taxa de baud do Python
+  Serial.begin(9600); 
+  
+  // Configura os pinos do motor e buzzer como saída
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(EN_A, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  
+  Serial.println("Sistema de Controle EPI/Motor Inicializado.");
+  
+  // Garante que o motor e o buzzer estejam desligados na inicialização
+  pararMotorEBuzzer();
+}
+
+// Função para Parar o Motor e Tocar o Buzzer (Comando '0')
+void pararMotorEBuzzer() {
+  // 1. Para o Motor
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  analogWrite(EN_A, 0); // Desliga a energia
+  
+  // 2. Toca o Buzzer
+  // O buzzer toca por meio segundo (500ms)
+  tone(BUZZER, 1000, DURACAO_APITO); 
+}
+
+// Função para Girar o Motor Continuamente (Comando '1')
+void girarMotor() {
+  // 1. Desliga o Buzzer (caso estivesse tocando)
+  noTone(BUZZER); 
+  
+  // 2. Liga e Define a Direção do Motor (Giro Contínuo)
+  digitalWrite(IN1, HIGH); 
+  digitalWrite(IN2, LOW); 
+  
+  // 3. Define a Velocidade
+  analogWrite(EN_A, VELOCIDADE_MOTOR);
+}
+
+// Função para Desligar Tudo (Comando '2' - Usado para encerramento)
+void desligarTudo() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  analogWrite(EN_A, 0); 
+  noTone(BUZZER);
+}
+
+void loop() {
+  // Verifica se há dados disponíveis para leitura na porta serial
+  if (Serial.available() > 0) {
+    // Lê o byte (caractere) mais recente enviado pelo Python
+    comandoRecebido = Serial.read();
+    
+    Serial.print("Comando Recebido: ");
+    Serial.println(comandoRecebido);
+
+    // Executa a ação baseada no comando
+    if (comandoRecebido == '1') {
+      // EPI Detectado: Gira o Motor
+      girarMotor();
+      
+    } else if (comandoRecebido == '0') {
+      // EPI NÃO Detectado: Para o Motor e Aciona o Buzzer
+      pararMotorEBuzzer();
+      
+    } else if (comandoRecebido == '2') {
+      // Comando de Encerramento (Pressione 'q' no Python)
+      desligarTudo();
+      
+    }
+  }
+
+  // Pequena pausa no loop
+  delay(10);
+}
